@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PokeTrainer Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#CC0000;--dark:#1D3557;--mystic-bg:#BBDEFB;--mystic-fg:#1565C0;--valor-bg:#FFCDD2;--valor-fg:#B71C1C;--inst-bg:#FFF9C4;--inst-fg:#F57F17;--bg:#F0F0EE;--text:#1a1a1a;--muted:#888;--border:#e4e4e4;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+
+/* ログイン */
+#login-wrap{position:fixed;inset:0;z-index:9999;background:var(--dark);display:flex;align-items:center;justify-content:center;padding:24px;}
+.login-box{background:#fff;border-radius:16px;padding:32px 24px;width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:20px;}
+.login-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:var(--dark);}
+.login-sub{font-size:12px;color:#888;margin-top:-14px;}
+.login-note{font-size:13px;color:#555;text-align:center;line-height:1.6;background:#f5f5f5;border-radius:8px;padding:10px 14px;width:100%;}
+.login-btn{width:100%;padding:13px;background:var(--dark);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+.login-foot{font-size:11px;color:#bbb;}
+
+/* アプリ */
+#app{display:none;}
+
+/* ヘッダー */
+header{background:var(--dark);padding:12px 16px 14px;position:sticky;top:0;z-index:100;}
+.header-inner{display:flex;align-items:center;gap:10px;}
+.site-title{font-family:'Bebas Neue',sans-serif;font-size:20px;color:#fff;letter-spacing:2px;line-height:1;}
+.site-sub{font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px;}
+.logout-btn{background:none;border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.7);font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;margin-left:auto;}
+
+/* コントロール */
+.controls{background:#fff;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;flex-direction:column;gap:8px;position:sticky;top:64px;z-index:99;}
+.search-wrap{position:relative;}
+.search-wrap input{width:100%;padding:9px 12px 9px 36px;border:1px solid var(--border);border-radius:10px;font-size:15px;font-family:'Noto Sans JP',sans-serif;background:var(--bg);outline:none;-webkit-appearance:none;}
+.search-wrap input:focus{border-color:var(--dark);background:#fff;}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;opacity:0.35;pointer-events:none;}
+.filter-btns{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.filter-btns::-webkit-scrollbar{display:none;}
+.filter-btn{font-size:13px;padding:6px 16px;border-radius:99px;border:1px solid var(--border);background:#fff;cursor:pointer;font-family:'Noto Sans JP',sans-serif;white-space:nowrap;flex-shrink:0;color:var(--text);-webkit-appearance:none;}
+.filter-btn.active-all{background:var(--dark);color:#fff;border-color:var(--dark);font-weight:700;}
+.filter-btn.active-mystic{background:var(--mystic-bg);color:var(--mystic-fg);border-color:var(--mystic-fg);font-weight:700;}
+.filter-btn.active-valor{background:var(--valor-bg);color:var(--valor-fg);border-color:var(--valor-fg);font-weight:700;}
+.filter-btn.active-instinct{background:var(--inst-bg);color:var(--inst-fg);border-color:var(--inst-fg);font-weight:700;}
+
+/* 一覧 */
+#list-view{padding:12px 12px 32px;}
+.card{background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden;margin-bottom:10px;animation:fadeUp 0.25s ease both;cursor:pointer;}
+.card:active{opacity:0.8;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.card-accent{height:4px;background:var(--dark);}
+.card-accent.mystic{background:var(--mystic-fg);}
+.card-accent.valor{background:var(--valor-fg);}
+.card-accent.instinct{background:var(--inst-fg);}
+.card-body{padding:14px;}
+.card-top{display:flex;align-items:center;gap:12px;}
+.avatar{width:52px;height:52px;border-radius:10px;flex-shrink:0;overflow:hidden;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;background:var(--bg);}
+.avatar img{width:100%;height:100%;object-fit:cover;}
+.avatar-ini{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;}
+.trainer-info{flex:1;min-width:0;}
+.trainer-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;}
+.trainer-meta{display:flex;align-items:center;gap:6px;}
+.team-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;}
+.team-badge.mystic{background:var(--mystic-bg);color:var(--mystic-fg);}
+.team-badge.valor{background:var(--valor-bg);color:var(--valor-fg);}
+.team-badge.instinct{background:var(--inst-bg);color:var(--inst-fg);}
+.team-badge.none{background:#eee;color:#666;}
+.level-text{font-size:12px;color:var(--muted);}
+.card-area{font-size:12px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);}
+.chevron{margin-left:auto;color:var(--muted);font-size:18px;flex-shrink:0;}
+
+/* 詳細画面 */
+#detail-view{display:none;position:fixed;inset:0;background:var(--bg);z-index:200;overflow-y:auto;}
+.detail-header{background:var(--dark);padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;}
+.back-btn{background:none;border:none;color:#fff;font-size:14px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;padding:4px 0;display:flex;align-items:center;gap:4px;}
+
+/* スマホ：縦1カラム */
+.detail-layout{display:flex;flex-direction:column;}
+.detail-hero{width:100%;background:var(--dark);overflow:hidden;}
+.detail-hero img{width:100%;height:auto;display:block;object-fit:contain;}
+.detail-hero-ini{width:100%;height:200px;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:700;}
+.detail-info{flex:1;padding:14px;}
+.detail-name{font-size:20px;font-weight:700;margin-bottom:6px;}
+.detail-meta{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.detail-team{font-size:13px;font-weight:700;padding:4px 14px;border-radius:99px;}
+.detail-team.mystic{background:var(--mystic-bg);color:var(--mystic-fg);}
+.detail-team.valor{background:var(--valor-bg);color:var(--valor-fg);}
+.detail-team.instinct{background:var(--inst-bg);color:var(--inst-fg);}
+.detail-team.none{background:#eee;color:#666;}
+.detail-section{background:#fff;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;overflow:hidden;}
+.detail-sec-title{font-size:10px;font-weight:700;color:var(--muted);padding:10px 14px 4px;letter-spacing:0.5px;text-transform:uppercase;}
+.detail-row{display:flex;gap:8px;padding:6px 14px;font-size:13px;align-items:flex-start;border-top:1px solid var(--border);}
+.detail-label{color:var(--muted);min-width:60px;flex-shrink:0;font-size:12px;padding-top:1px;}
+.detail-val{color:var(--text);flex:1;line-height:1.55;}
+.ptags{display:flex;flex-wrap:wrap;gap:4px;}
+.ptag{font-size:11px;padding:3px 9px;border-radius:99px;background:#F0F0F0;color:#444;border:1px solid #e0e0e0;}
+.map-frame{width:100%;height:300px;border:none;display:block;}
+.map-link-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;font-size:13px;color:var(--mystic-fg);font-weight:700;border-top:1px solid var(--border);cursor:pointer;background:none;border-left:none;border-right:none;border-bottom:none;width:100%;font-family:'Noto Sans JP',sans-serif;}
+
+/* PC：横2カラム */
+@media(min-width:600px){
+  .map-frame{height:400px;}
+  #detail-view{overflow:hidden;}
+  .detail-layout{flex-direction:row;height:calc(100vh - 50px);}
+  .detail-hero{width:320px;flex-shrink:0;max-height:none;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;}
+  .detail-hero img{width:100%;height:auto;max-height:none;object-fit:contain;}
+  .detail-hero-ini{height:100%;}
+  .detail-info{overflow-y:auto;padding:20px;}
+}
+
+/* 状態 */
+.state-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:64px 0;color:var(--muted);font-size:14px;text-align:center;}
+.spinner{width:32px;height:32px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--dark);animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+footer{text-align:center;font-size:11px;color:var(--muted);padding:8px 0 24px;}
+</style>
+</head>
+<body>
+
+<div id="login-wrap">
+  <div class="login-box">
+    <svg width="52" height="52" viewBox="0 0 36 36">
+      <defs><clipPath id="lc"><circle cx="18" cy="18" r="16.5"/></clipPath></defs>
+      <circle cx="18" cy="18" r="16.5" fill="#CC0000" stroke="#ddd" stroke-width="1.5"/>
+      <rect x="1.5" y="18" width="33" height="16.5" fill="#fff" clip-path="url(#lc)"/>
+      <rect x="1.5" y="16" width="33" height="4" fill="#1a1a1a" clip-path="url(#lc)"/>
+      <circle cx="18" cy="18" r="6" fill="#1a1a1a"/>
+      <circle cx="18" cy="18" r="3.5" fill="white"/>
+    </svg>
+    <div class="login-title">PokeTrainer Manager</div>
+    <div class="login-sub">近所のポケモンGOトレーナー一覧</div>
+    <div class="login-note" id="login-note">パスワードでログインしてください</div>
+    <input type="password" id="pw-input" placeholder="パスワードを入力"
+      style="width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px;font-family:'Noto Sans JP',sans-serif;outline:none;text-align:center;"
+      onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">ログイン</button>
+    <div class="login-foot">招待されたユーザーのみアクセスできます</div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="header-inner">
+      <svg width="36" height="36" viewBox="0 0 36 36">
+        <defs><clipPath id="hc"><circle cx="18" cy="18" r="16.5"/></clipPath></defs>
+        <circle cx="18" cy="18" r="16.5" fill="#CC0000" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+        <rect x="1.5" y="18" width="33" height="16.5" fill="#fff" clip-path="url(#hc)"/>
+        <rect x="1.5" y="16" width="33" height="4" fill="#1a1a1a" clip-path="url(#hc)"/>
+        <circle cx="18" cy="18" r="6" fill="#1a1a1a"/>
+        <circle cx="18" cy="18" r="3.5" fill="white"/>
+      </svg>
+      <div style="flex:1">
+        <div class="site-title">PokeTrainer Manager</div>
+        <div class="site-sub">近所のポケモンGOトレーナー一覧</div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">ログアウト</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="search" id="search" placeholder="名前・場所で検索..." oninput="render()" autocomplete="off">
+    </div>
+    <div class="filter-btns">
+      <button class="filter-btn active-all" onclick="setFilter(this,'')">すべて</button>
+      <button class="filter-btn" onclick="setFilter(this,'Mystic')">Mystic</button>
+      <button class="filter-btn" onclick="setFilter(this,'Valor')">Valor</button>
+      <button class="filter-btn" onclick="setFilter(this,'Instinct')">Instinct</button>
+    </div>
+  </div>
+
+  <div id="list-view">
+    <div class="state-wrap"><div class="spinner"></div><span>読み込み中...</span></div>
+  </div>
+  <footer id="footer"></footer>
+
+  <div id="detail-view">
+    <div class="detail-header">
+      <button class="back-btn" onclick="closeDetail()">← 一覧に戻る</button>
+    </div>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbyHKc-mQ6oaMJl4yeHbpLQf5lph77L-AiZwvT-Xz4V3QtwjuhZhyHDTghlJJI4z970/exec';
+const PASS='pokego2024';
+let allTrainers=[],currentFilter='';
+const teamKey=t=>({'Mystic':'mystic','Valor':'valor','Instinct':'instinct'}[t]||'none');
+const avatarColors={mystic:['#BBDEFB','#1565C0'],valor:['#FFCDD2','#B71C1C'],instinct:['#FFF9C4','#F57F17'],none:['#EEEEEE','#777777']};
+const ini=n=>(n||'?').slice(0,2).toUpperCase();
+
+function checkLogin(){
+  if(sessionStorage.getItem('pokego-auth')===PASS){showApp();loadData();}
+  else showLogin();
+}
+function doLogin(){
+  const pw=document.getElementById('pw-input').value;
+  const note=document.getElementById('login-note');
+  if(pw===PASS){sessionStorage.setItem('pokego-auth',pw);showApp();loadData();}
+  else{note.textContent='パスワードが違います';note.style.background='#FFCDD2';note.style.color='#B71C1C';document.getElementById('pw-input').value='';}
+}
+function doLogout(){
+  sessionStorage.removeItem('pokego-auth');showLogin();
+  document.getElementById('pw-input').value='';
+  const n=document.getElementById('login-note');
+  n.textContent='パスワードでログインしてください';n.style.background='#f5f5f5';n.style.color='#555';
+}
+function showApp(){document.getElementById('login-wrap').style.display='none';document.getElementById('app').style.display='block';}
+function showLogin(){document.getElementById('login-wrap').style.display='flex';document.getElementById('app').style.display='none';}
+
+function setFilter(btn,team){
+  currentFilter=team;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.className='filter-btn');
+  btn.classList.add('active-'+(team===''?'all':team.toLowerCase()));
+  render();
+}
+
+function render(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const filtered=allTrainers.filter(t=>
+    (!q||(t.name||'').toLowerCase().includes(q)||(t.area||'').toLowerCase().includes(q))&&
+    (!currentFilter||t.team===currentFilter)
+  );
+  const list=document.getElementById('list-view');
+  const footer=document.getElementById('footer');
+  if(!filtered.length){
+    list.innerHTML='<div class="state-wrap"><span style="font-size:32px;opacity:0.2">🔍</span><span>トレーナーが見つかりません</span></div>';
+    footer.textContent='';return;
+  }
+  list.innerHTML=filtered.map((t,i)=>{
+    const tk=teamKey(t.team);
+    const [abg,afg]=avatarColors[tk];
+    const av=t.avatar
+      ?`<img src="${t.avatar}" alt="${t.name}" onerror="this.parentNode.innerHTML='<div class=\\'avatar-ini\\' style=\\'background:${abg};color:${afg}\\'>${ini(t.name)}</div>'">`
+      :`<div class="avatar-ini" style="background:${abg};color:${afg}">${ini(t.name)}</div>`;
+    const idx=allTrainers.indexOf(t);
+    return `<div class="card" style="animation-delay:${Math.min(i*0.04,0.3)}s" onclick="openDetail(${idx})">
+      <div class="card-accent ${tk}"></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div class="avatar">${av}</div>
+          <div class="trainer-info">
+            <div class="trainer-name">${t.name||'—'}</div>
+            <div class="trainer-meta">
+              <span class="team-badge ${tk}">${t.team||'未設定'}</span>
+              ${t.level?`<span class="level-text">Lv ${t.level}</span>`:''}
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        ${t.area?`<div class="card-area">📍 ${t.area}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  footer.textContent=`${filtered.length} 人表示中`;
+}
+
+function openDetail(idx){
+  const t=allTrainers[idx];
+  const tk=teamKey(t.team);
+  const [abg,afg]=avatarColors[tk];
+  const heroHtml=t.avatar
+    ?`<img src="${t.avatar}" alt="${t.name}" onerror="this.outerHTML='<div class=\\'detail-hero-ini\\' style=\\'background:${abg};color:${afg}\\'>${ini(t.name)}</div>'">`
+    :`<div class="detail-hero-ini" style="background:${abg};color:${afg}">${ini(t.name)}</div>`;
+  const pokemons=[t.pokemon1,t.pokemon2,t.pokemon3].filter(Boolean);
+  const mapSection=t.lat&&t.lng?`
+    <div class="detail-section">
+      <div class="detail-sec-title">活動エリア</div>
+      <iframe class="map-frame" src="https://maps.google.com/maps?q=${t.lat},${t.lng}&z=16&output=embed" allowfullscreen loading="lazy"></iframe>
+      <button class="map-link-btn" onclick="window.open('https://maps.google.com/?q=${t.lat},${t.lng}','_blank')">Google マップで開く →</button>
+    </div>`:'';
+
+  document.getElementById('detail-content').innerHTML=`
+    <div class="detail-layout">
+      <div class="detail-hero">${heroHtml}</div>
+      <div class="detail-info">
+        <div class="detail-name">${t.name||'—'}</div>
+        <div class="detail-meta">
+          <span class="detail-team ${tk}">${t.team||'未設定'}</span>
+          ${t.level?`<span class="level-text" style="font-size:14px;">Lv ${t.level}</span>`:''}
+        </div>
+        <div class="detail-section">
+          <div class="detail-sec-title">基本情報</div>
+          <div class="detail-row"><span class="detail-label">配置場所</span><span class="detail-val">${t.area||'—'}</span></div>
+          ${pokemons.length?`<div class="detail-row"><span class="detail-label">ポケモン</span><span class="detail-val"><div class="ptags">${pokemons.map(p=>`<span class="ptag">${p}</span>`).join('')}</div></span></div>`:''}
+          ${t.note?`<div class="detail-row"><span class="detail-label">特徴</span><span class="detail-val">${t.note}</span></div>`:''}
+        </div>
+        ${mapSection}
+      </div>
+    </div>`;
+  document.getElementById('detail-view').style.display='block';
+  document.getElementById('detail-view').scrollTop=0;
+}
+
+function closeDetail(){
+  document.getElementById('detail-view').style.display='none';
+}
+
+async function loadData(){
+  document.getElementById('list-view').innerHTML='<div class="state-wrap"><div class="spinner"></div><span>読み込み中...</span></div>';
+  try{
+    const res=await fetch(API_URL);
+    allTrainers=await res.json();
+    render();
+  }catch(e){
+    document.getElementById('list-view').innerHTML='<div class="state-wrap"><span style="font-size:32px;opacity:0.2">⚠</span><span>データの取得に失敗しました</span></div>';
+  }
+}
+
+checkLogin();
+</script>
+</body>
+</html>
